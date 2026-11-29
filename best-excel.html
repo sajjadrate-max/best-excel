@@ -2273,6 +2273,34 @@ function loadPosterImage(){
   return _posterImgPromise;
 }
 
+// صارف کی رپورٹ پر (2026-11-29): "html2canvas is not defined"/jsPDF-not-loaded
+// — صفحہ لوڈ ہوتے وقت اگر انٹرنیٹ کمزور/سست ہو تو CDN سے لائبریری (<script
+// defer>) کبھی کبھار لوڈ ہونے میں ناکام ہو جاتی ہے، اور چونکہ دوبارہ
+// خودکار کوشش کبھی نہیں ہوتی، اس کے بعد پرنٹ بٹن کبھی کام نہیں کرتا جب تک
+// صفحہ دوبارہ (تازہ انٹرنیٹ کے ساتھ) نہ کھولا جائے — یہی "چند دن بعد پھر
+// یہی مسئلہ" کی اصل وجہ۔ اب پرنٹ کرنے سے عین پہلے چیک کرتے ہیں، اور اگر
+// لائبریری موجود نہ ہو تو اسی وقت دوبارہ لوڈ کرنے کی کوشش کرتے ہیں — صفحہ
+// دوبارہ کھولنے کی ضرورت نہیں رہتی۔
+function kataLoadScript(src){
+  return new Promise((resolve, reject)=>{
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = ()=> resolve();
+    s.onerror = ()=> reject(new Error('script-load-failed: ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function kataEnsureHtml2Canvas(){
+  if(typeof html2canvas !== 'undefined') return;
+  try{ await kataLoadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'); } catch(e){ /* fall through to the check below */ }
+  if(typeof html2canvas === 'undefined') throw new Error('html2canvas-not-loaded — کمزور انٹرنیٹ کی وجہ سے ضروری فائل لوڈ نہیں ہو سکی، دوبارہ کوشش کریں');
+}
+async function kataEnsureJsPdf(){
+  if(typeof jspdf !== 'undefined' && jspdf.jsPDF) return;
+  try{ await kataLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); } catch(e){ /* fall through to the check below */ }
+  if(typeof jspdf === 'undefined' || !jspdf.jsPDF) throw new Error('jsPDF-not-loaded — کمزور انٹرنیٹ کی وجہ سے ضروری فائل لوڈ نہیں ہو سکی، دوبارہ کوشش کریں');
+}
+
 // Screenshots the tier's ACTUAL table element from the live page — this
 // guarantees the shared image is always pixel-identical to what the user
 // sees on screen (same fonts, same colors, same layout), since it is a
@@ -2313,6 +2341,7 @@ async function renderTierCanvas(btn){
   // اسکرین میں فٹ ہے (کوئی سکرول نہیں) — اسی موجودہ حالت میں کھینچنا اب
   // زیادہ درست ہے، ورنہ پرنٹ ویب سائٹ سے مختلف (زیادہ چوڑا) نظر آتا۔
   try{
+    await kataEnsureHtml2Canvas();
     return await html2canvas(el, {
       scale: 3,                 // high-res export
       backgroundColor: '#F4EFE2', // matches the card's cream background
@@ -2478,9 +2507,7 @@ async function shareCardAsImage(tier, btn){
     const pdfTitle = tier.title.replace(/\b(?:A|B|C|Salesman|Salman)\b/gi,'').replace(/\s{2,}/g,' ').trim() || 'ریٹ لسٹ';
     const baseName = pdfTitle.replace(/\s+/g,'_');
 
-    if(typeof jspdf === 'undefined' || !jspdf.jsPDF){
-      throw new Error('jsPDF-not-loaded');
-    }
+    await kataEnsureJsPdf();
     const { jsPDF } = jspdf;
     const imgData = canvas.toDataURL('image/png');
     const pdf = new jsPDF({ orientation:'portrait', unit:'pt', format:'a4' });
@@ -6144,6 +6171,7 @@ async function kataCaptureCardForPrint(card, scale){
       inputSwaps.push({inp, span});
     });
     const cardRect = card.getBoundingClientRect(); // ویب سائٹ پر خانہ اصل میں کتنا "چھوٹا" نظر آتا ہے، اسی سائز کو پرنٹ کے لیے بنیاد بنائیں گے
+    await kataEnsureHtml2Canvas();
     const canvas = await html2canvas(card, {scale: scale || 3, backgroundColor:'#F4EFE2', useCORS:true});
     return { imgData: canvas.toDataURL('image/png'), width: cardRect.width, height: cardRect.height };
   } finally {
@@ -6249,7 +6277,7 @@ async function kataPrintEntry(btn){
   card.classList.add('kata-print-no-watermark');
   try{
     const { imgData, width, height } = await kataCaptureCardForPrint(card);
-    if(typeof jspdf === 'undefined' || !jspdf.jsPDF) throw new Error('jsPDF-not-loaded');
+    await kataEnsureJsPdf();
     const { jsPDF } = jspdf;
     // پرنٹر کا پرنٹ ڈائیلاگ عام طور پر ہمیشہ Portrait کاغذ فرض کرتا ہے —
     // پہلے یہاں کھاتے کی چوڑی ٹیبل کے مطابق PDF کا صفحہ بھی چوڑا (landscape)
