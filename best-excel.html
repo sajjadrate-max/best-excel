@@ -6430,6 +6430,88 @@ async function kataPrintFullHistory(btn){
     // فائل پر انحصار نہ ہو (فونٹس کے علاوہ)۔
     const styleEl = document.querySelector('style');
     const cssText = styleEl ? styleEl.textContent : '';
+    // صارف کی درخواست پر (2026-11-29): یہ ایکسپورٹ شدہ HTML فائل (جو
+    // Whatsapp/موبائل پرنٹ سے کسی کو بھیجی جاتی ہے) براہِ راست کسی کے
+    // کھولتے ہی نظر نہ آئے — پہلے 4 ہندسوں کا کوڈ (0300) مانگے، صحیح کوڈ
+    // پر ہی مکمل ریکارڈ ظاہر ہو۔ سائٹ کے اپنے PIN لاک جیسا ہی ڈیزائن —
+    // مکمل طور پر اسی فائل کے اندر، سائٹ کی باقی JS پر کوئی انحصار نہیں۔
+    const lockHtml = `
+<div id="kataExportGate" style="position:fixed;inset:0;background:radial-gradient(ellipse at top, #1b5e42 0%, #0a2e20 75%);z-index:100000;overflow-y:auto;box-sizing:border-box;">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;">
+  <div style="text-align:center;max-width:320px;width:100%;">
+    <div style="width:56px;height:56px;margin:0 auto 14px;border-radius:16px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 16px rgba(0,0,0,.3);">🔒</div>
+    <h2 style="border:none;margin:0;font-family:'Baloo 2','Noto Nastaliq Urdu',sans-serif;font-size:22px;font-weight:800;color:#fff;">Best Excel</h2>
+    <div style="color:rgba(255,255,255,.75);margin:6px 0 16px;font-size:12px;">کھولنے کے لیے 4 ہندسوں کا کوڈ لکھیں</div>
+    <div id="kataExportDots" dir="ltr" style="display:flex;gap:12px;justify-content:center;margin-bottom:18px;">
+      <span class="kata-export-dot" style="width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.6);box-sizing:border-box;display:inline-block;"></span>
+      <span class="kata-export-dot" style="width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.6);box-sizing:border-box;display:inline-block;"></span>
+      <span class="kata-export-dot" style="width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.6);box-sizing:border-box;display:inline-block;"></span>
+      <span class="kata-export-dot" style="width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.6);box-sizing:border-box;display:inline-block;"></span>
+    </div>
+    <div id="kataExportError" style="color:#ffb3b3;text-align:center;min-height:16px;margin-bottom:6px;font-size:12px;"></div>
+    <div dir="ltr" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;justify-items:center;">
+      <button type="button" class="kata-export-key" data-key="1">1</button>
+      <button type="button" class="kata-export-key" data-key="2">2</button>
+      <button type="button" class="kata-export-key" data-key="3">3</button>
+      <button type="button" class="kata-export-key" data-key="4">4</button>
+      <button type="button" class="kata-export-key" data-key="5">5</button>
+      <button type="button" class="kata-export-key" data-key="6">6</button>
+      <button type="button" class="kata-export-key" data-key="7">7</button>
+      <button type="button" class="kata-export-key" data-key="8">8</button>
+      <button type="button" class="kata-export-key" data-key="9">9</button>
+      <button type="button" class="kata-export-key" data-key="clear" style="background:transparent;box-shadow:none;font-size:14px;">C</button>
+      <button type="button" class="kata-export-key" data-key="0">0</button>
+      <button type="button" class="kata-export-key" data-key="back" style="background:transparent;box-shadow:none;font-size:17px;">⌫</button>
+    </div>
+  </div>
+  </div>
+</div>
+<style>
+  .kata-export-key{width:54px;height:54px;border-radius:50%;border:none;background:rgba(255,255,255,.12);color:#fff;font-family:'Courier Prime',monospace;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2);}
+  .kata-export-key:active{background:rgba(255,255,255,.24);}
+  .kata-export-dot.filled{background:#fff;}
+  #kataExportGate.shake{animation:kataExportShake .4s;}
+  @keyframes kataExportShake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-8px);}40%,80%{transform:translateX(8px);}}
+</style>
+<script>
+(function(){
+  var gate = document.getElementById('kataExportGate');
+  var err = document.getElementById('kataExportError');
+  var dots = document.querySelectorAll('.kata-export-dot');
+  var entered = '';
+  var PIN = '0300';
+  function renderDots(){ dots.forEach(function(d,i){ d.classList.toggle('filled', i < entered.length); }); }
+  function trySubmit(){
+    if(entered === PIN){
+      gate.style.display = 'none';
+      // صفحہ پارس ہوتے وقت یہ سکرپٹ #kataExportContent سے پہلے چلتا ہے، اس
+      // لیے وہ عنصر یہاں براہِ راست سمجھا نہیں جا سکتا — submit کے وقت
+      // (جب تک پورا صفحہ بن چکا ہوتا ہے) دوبارہ ڈھونڈتے ہیں۔
+      var content = document.getElementById('kataExportContent');
+      if(content) content.style.display = '';
+      window.scrollTo(0, document.body.scrollHeight);
+    } else {
+      err.textContent = 'غلط کوڈ۔';
+      gate.classList.add('shake');
+      setTimeout(function(){ gate.classList.remove('shake'); }, 400);
+      entered = '';
+      renderDots();
+    }
+  }
+  document.querySelectorAll('.kata-export-key').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.dataset.key;
+      if(key === 'clear'){ entered = ''; err.textContent=''; renderDots(); return; }
+      if(key === 'back'){ entered = entered.slice(0,-1); err.textContent=''; renderDots(); return; }
+      if(entered.length >= 4) return;
+      entered += key;
+      err.textContent = '';
+      renderDots();
+      if(entered.length === 4) setTimeout(trySubmit, 150);
+    });
+  });
+})();
+<\/script>`;
     const fullHtml = `<!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
@@ -6445,10 +6527,10 @@ html,body{background:#F4EFE2;margin:0;padding:16px 0;}
 </style>
 </head>
 <body>
-<div class="kata-full-history-wrap">
+${lockHtml}
+<div id="kataExportContent" class="kata-full-history-wrap" style="display:none;">
 ${cardsHtml}
 </div>
-<script>window.scrollTo(0, document.body.scrollHeight);<\/script>
 </body>
 </html>`;
     const blob = new Blob([fullHtml], {type:'text/html'});
