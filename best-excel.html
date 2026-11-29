@@ -1386,12 +1386,22 @@ function askDeletePassword(){
         if(!wasOffline && consecutiveFailures >= OFFLINE_FAILURE_THRESHOLD){
           // ابھی ابھی آف لائن ہوا — موجودہ ویو یاد رکھیں تاکہ نیٹ آنے پر واپس وہیں جا سکیں
           savedView = (detailView.style.display !== 'none') ? 'detail' : 'list';
+          wasOffline = true;
+        }
+        // صارف کی رپورٹ پر (2026-11-29): ایک کھاتے سے دوسرے کھاتے پر سوئچ
+        // کرتے وقت kataShowList() فوراً (ہمارے اس چیک کا انتظار کیے بغیر)
+        // list/detail کو دوبارہ نظر آنے والا بنا دیتا تھا — جس سے "نیٹ آن
+        // کریں" کا بلاک اور اصل کھاتے کا ڈیٹا دونوں ایک ساتھ نظر آتے تھے،
+        // اور آف لائن ہونے پر بھی ہمیشہ کے لیے ایسے ہی رہتے (کیونکہ پہلے یہ
+        // صرف "ابھی ابھی آف لائن ہوا" کے لمحے پر ہی چھپاتا تھا، ہر چیک پر
+        // نہیں)۔ اب جب بھی آف لائن ہو (چاہے نیا ہو یا پہلے سے)، ہر چیک پر
+        // دوبارہ یقینی بنائیں کہ list/detail چھپے رہیں اور بلاک نظر آئے —
+        // چاہے کسی اور کوڈ نے درمیان میں انہیں دوبارہ دکھا دیا ہو۔
+        if(wasOffline){
           listView.style.display = 'none';
           detailView.style.display = 'none';
           block.style.display = 'block';
-          wasOffline = true;
         }
-        // پہلے سے ہی آف لائن ہے — کچھ نہ کریں، ہر ٹک پر دوبارہ display سیٹ نہ کریں
       } else {
         consecutiveFailures = 0;
         if(wasOffline){
