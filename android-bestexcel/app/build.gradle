@@ -48,6 +48,15 @@ android {
     }
 }
 
+// Kotlin 1.8+ merged kotlin-stdlib-jdk7/jdk8 into kotlin-stdlib itself, but
+// some transitive AndroidX dependencies still pull the old (pre-merge)
+// jdk7/jdk8 artifacts, which then duplicate classes already in the newer
+// kotlin-stdlib. Exclude them everywhere to avoid the clash.
+configurations.all {
+    exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk7"
+    exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk8"
+}
+
 dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.11.0")
