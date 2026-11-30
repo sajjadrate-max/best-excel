@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:max="100"
+        android:visibility="gone" />
+
+    <!-- صارف کی درخواست پر — ایپ کے اندر ایک چھوٹا بٹن جو Device Admin
+         (uninstall protection) آن/آف کرتا ہے۔ ویب سائٹ کے مواد کا حصہ
+         نہیں — یہ خالص native Android بٹن ہے۔ -->
+    <Button
+        android:id="@+id/protectionToggleBtn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="12dp"
+        android:textAllCaps="false"
+        android:textSize="11sp"
+        android:padding="8dp"
+        android:background="#CC7A2323"
+        android:textColor="#FFFFFF"
+        android:text="@string/protection_off" />
+
+</FrameLayout>

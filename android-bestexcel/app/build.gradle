@@ -1,0 +1,55 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "com.bestexcel.app"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.bestexcel.app"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    // These are supplied by the CI workflow via env vars (decoded from
+    // GitHub Secrets) or, for a local developer build, by setting the
+    // same env vars before running ./gradlew. If the keystore file isn't
+    // actually present, Gradle falls back to the debug keystore so a
+    // plain debug build still works with no secrets configured.
+    def ksPathEnv = System.getenv("BESTEXCEL_KEYSTORE_PATH")
+    def ksPassEnv = System.getenv("BESTEXCEL_KEYSTORE_PASSWORD")
+    def ksFile = (ksPathEnv != null) ? file(ksPathEnv) : null
+    def hasRealKeystore = (ksFile != null && ksFile.exists() && ksPassEnv != null && ksPassEnv.length() > 0)
+
+    signingConfigs {
+        release {
+            if (hasRealKeystore) {
+                storeFile = ksFile
+                storePassword = ksPassEnv
+                keyAlias = "bestexcel"
+                keyPassword = ksPassEnv
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = hasRealKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.webkit:webkit:1.11.0")
+    implementation("androidx.activity:activity:1.9.2")
+}

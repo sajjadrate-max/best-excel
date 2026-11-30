@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Best Excel</string>
+    <string name="protection_on">🔒 حفاظت فعال ہے — بند کرنے کے لیے دبائیں</string>
+    <string name="protection_off">🔓 حفاظت بند ہے — فعال کرنے کے لیے دبائیں</string>
+    <string name="protection_explain">فعال ہونے پر فون کی سیٹنگز سے یہ ایپ براہِ راست Uninstall نہیں ہو سکے گی — پہلے یہیں سے بند کرنا ہوگا۔</string>
+</resources>
