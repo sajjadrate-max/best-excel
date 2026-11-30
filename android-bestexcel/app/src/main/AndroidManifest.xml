@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- اختیاری "اَن انسٹال پروٹیکشن" فیچر — صارف کی درخواست پر۔ یہ
+             خود کوئی خودکار پالیسی نافذ نہیں کرتا (کوئی پاس ورڈ لاک وغیرہ
+             نہیں)، صرف اتنا کرتا ہے: جب تک ایپ کے اندر والے بٹن سے اسے
+             "Device Admin" کے طور پر فعال رکھا جائے، Android خود بخود
+             uninstall سے پہلے "پہلے اس ایپ کا ڈیوائس ایڈمن اسٹیٹس بند
+             کریں" کا مطالبہ کرتا ہے — یہی وہ اضافی قدم ہے جو صارف نے
+             مانگا تھا۔ -->
+        <receiver
+            android:name=".BestExcelDeviceAdminReceiver"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:exported="true">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin_policy" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>

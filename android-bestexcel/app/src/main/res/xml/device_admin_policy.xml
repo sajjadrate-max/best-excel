@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  صارف کی درخواست پر — "اَن انسٹال پروٹیکشن" — کوئی خاص پالیسی درکار نہیں،
+  صرف ایپ کا Device Admin کے طور پر فعال ہونا ہی کافی ہے تاکہ Android
+  uninstall سے پہلے خود بخود "پہلے Device Admin بند کریں" کا مطالبہ کرے۔
+-->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies>
+    </uses-policies>
+</device-admin>
