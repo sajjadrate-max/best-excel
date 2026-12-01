@@ -3498,7 +3498,7 @@ function msWireLiveFormulas(prevTotal, prevItemData){
   });
 
   function recalc(){
-    let todayN = 0, todayProfit = 0;
+    let todayN = 0, todayProfit = 0, todayPrice = 0;
     let sumCtn = 0, sumProfit = 0, sumPrice = 0;
     MS_ITEMS.forEach(item=>{
       const prev = prevItemData[item.key] || {ctn:0, profit:0, price:0};
@@ -3522,7 +3522,7 @@ function msWireLiveFormulas(prevTotal, prevItemData){
       set(`[data-ms-totalprice="${item.key}"]`, totalPriceItem);
 
       sumCtn += totalCtnItem; sumProfit += totalProfitItem; sumPrice += totalPriceItem;
-      todayN += n; todayProfit += profitToday;
+      todayN += n; todayProfit += profitToday; todayPrice += priceToday;
     });
     const setBox = (sel, val)=>{ const el = document.querySelector(sel); if(el) el.textContent = kataIndianNumberFormat(val); };
     setBox('[data-ms-sumctn]', Math.round(sumCtn * 100) / 100);
@@ -3530,6 +3530,7 @@ function msWireLiveFormulas(prevTotal, prevItemData){
     setBox('[data-ms-sumprice]', Math.round(sumProfit * 100) / 100);
     todayN = Math.round(todayN * 100) / 100;
     todayProfit = Math.round(todayProfit * 100) / 100;
+    todayPrice = Math.round(todayPrice * 100) / 100;
     const totN = Math.round((prevTotal.n + todayN) * 100) / 100;
     const totProfit = Math.round((prevTotal.totalProfit + todayProfit) * 100) / 100;
     const set = (sel, val)=>{ const el = document.querySelector(sel); if(el) el.textContent = kataIndianNumberFormat(val); };
@@ -3543,7 +3544,10 @@ function msWireLiveFormulas(prevTotal, prevItemData){
       const el = document.querySelector(`[data-ms-field="${k}"]`);
       expSum += Number((el && el.value)) || 0;
     });
-    set('[data-ms-origprofit]', Math.round((todayProfit - expSum) * 100) / 100);
+    // "Original Profit" اب "Total Profit" باکس کی رقم کے مطابق ہو (وہ باکس
+    // سوائپ کے بعد price-rate والی رقم دکھاتا ہے، اس لیے یہاں بھی todayPrice
+    // استعمال ہو رہا ہے، پرانے todayProfit کی جگہ)۔
+    set('[data-ms-origprofit]', Math.round((todayPrice - expSum) * 100) / 100);
   }
   document.querySelectorAll('#msDetailContainer .cell-input').forEach(inp=>{
     inp.addEventListener('input', recalc);
@@ -3561,7 +3565,7 @@ function msSaveEntry(prevTotal, prevItemData){
   const customDateStr = dateInputEl && dateInputEl.value ? dateInputEl.value : '';
   const customDate = customDateStr ? new Date(customDateStr + 'T12:00:00') : null;
   const items = {};
-  let todayN = 0, todayProfit = 0;
+  let todayN = 0, todayProfit = 0, todayPrice = 0;
   MS_ITEMS.forEach(item=>{
     const prev = prevItemData[item.key] || {ctn:0, profit:0, price:0};
     const nI = document.querySelector(`[data-ms-item="${item.key}"][data-ms-field="n"]`);
@@ -3585,10 +3589,11 @@ function msSaveEntry(prevTotal, prevItemData){
     };
     msCtnProfits[item.key] = profitRate; // remember for next entry, like ریٹ لسٹ/کھاتہ reference fields
     msPrices[item.key] = priceRate;
-    todayN += n; todayProfit += profitToday;
+    todayN += n; todayProfit += profitToday; todayPrice += priceToday;
   });
   todayN = Math.round(todayN * 100) / 100;
   todayProfit = Math.round(todayProfit * 100) / 100;
+  todayPrice = Math.round(todayPrice * 100) / 100;
   msSaveRates(); // Profit/Price ریٹس اگلی انٹری کے لیے بھی یاد رہیں — ری لوڈ یا نئی ڈیوائس پر بھی
 
   // اس انٹری کے فارم میں جو خانے رنگے گئے تھے (🎨 موڈ سے)، وہ رنگ اب اسی
@@ -3605,7 +3610,9 @@ function msSaveEntry(prevTotal, prevItemData){
     const v = Number(el.value) || 0;
     expenses[k] = v; expSum += v;
   });
-  const originalProfit = Math.round((todayProfit - expSum) * 100) / 100;
+  // "Original Profit" اب "Total Profit" باکس کی (سوائپ شدہ) رقم کے مطابق —
+  // اس لیے یہاں بھی todayPrice استعمال ہو رہا ہے، پرانے todayProfit کی جگہ۔
+  const originalProfit = Math.round((todayPrice - expSum) * 100) / 100;
 
   if(todayN === 0 && todayProfit === 0){
     alert('کم از کم ایک آئٹم میں کوئی مقدار درج کریں۔');
