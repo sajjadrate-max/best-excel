@@ -3526,8 +3526,8 @@ function msWireLiveFormulas(prevTotal, prevItemData){
     });
     const setBox = (sel, val)=>{ const el = document.querySelector(sel); if(el) el.textContent = kataIndianNumberFormat(val); };
     setBox('[data-ms-sumctn]', Math.round(sumCtn * 100) / 100);
-    setBox('[data-ms-sumprofit]', Math.round(sumProfit * 100) / 100);
-    setBox('[data-ms-sumprice]', Math.round(sumPrice * 100) / 100);
+    setBox('[data-ms-sumprofit]', Math.round(sumPrice * 100) / 100);
+    setBox('[data-ms-sumprice]', Math.round(sumProfit * 100) / 100);
     todayN = Math.round(todayN * 100) / 100;
     todayProfit = Math.round(todayProfit * 100) / 100;
     const totN = Math.round((prevTotal.n + todayN) * 100) / 100;
