@@ -3176,12 +3176,23 @@ function msCheckMonthRollover(){
       b.closed = true;
       changed = true;
       const finalTotal = lastEntry ? lastEntry.total : (b.carryForward || {n:0, totalProfit:0});
-      newBooks.push({
-        id: 'm' + Date.now() + Math.random().toString(36).slice(2,7),
-        name: (b.name || 'کھاتہ') + ' - ' + curMonth,
-        createdAt: new Date().toISOString(),
-        carryForward: finalTotal,
-      });
+      const newName = (b.name || 'کھاتہ') + ' - ' + curMonth;
+      // دو آلات (موبائل/کمپیوٹر) اگر ہم وقت ہونے سے پہلے الگ الگ یہی
+      // rollover چلائیں تو ایک جیسے نام کے دو نئے کھاتے بن سکتے ہیں
+      // (صارف کی رپورٹ، 2026-12-01)۔ کم از کم اسی ڈیوائس پر ایک ہی run
+      // میں دہرائی نہ ہو، اس کی ضمانت: اگر اسی نام کا کھلا کھاتہ پہلے سے
+      // books میں یا ابھی بننے والے newBooks میں موجود ہے تو دوبارہ نہ
+      // بنائیں۔
+      const alreadyExists = books.some(x => !x.closed && x.id !== b.id && (x.name || '') === newName)
+        || newBooks.some(x => x.name === newName);
+      if(!alreadyExists){
+        newBooks.push({
+          id: 'm' + Date.now() + Math.random().toString(36).slice(2,7),
+          name: newName,
+          createdAt: new Date().toISOString(),
+          carryForward: finalTotal,
+        });
+      }
     }
   });
   if(newBooks.length) books.push(...newBooks);
