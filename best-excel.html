@@ -6502,12 +6502,17 @@ ${cardsHtml}
 <script>
 // سب سے پرانی انٹری اوپر، سب سے تازہ سب سے نیچے (ترتیب وار) — فائل کھلتے
 // ہی براہِ راست آخری (تازہ ترین) انٹری پر سکرول ہو، اوپر کی طرف سکرول
-// کرنے سے پرانا ریکارڈ نظر آتا رہے (صارف کی درخواست، 2026-12-02)۔ window.load
-// کا انتظار کرتے ہیں (فونٹس/تصاویر کے بعد حتمی اونچائی کے لیے)، اور اگر
-// صفحہ پہلے ہی load ہو چکا ہو تو فوراً۔
+// کرنے سے پرانا ریکارڈ نظر آتا رہے (صارف کی درخواست، 2026-12-02)۔ صرف
+// window.load پر انحصار کافی نہیں نکلا (جس ویور میں فائل کھلتی ہے وہاں یہ
+// ایونٹ دیر سے یا سرے سے نہیں چلتا) — اس لیے کئی بار، وقفے وقفے سے، خود
+// کوشش کرتے ہیں تاکہ تصاویر/فونٹس دیر سے لوڈ ہوں تب بھی آخر میں درست جگہ
+// پر پہنچ جائیں۔
 function kataExportScrollToEnd(){ window.scrollTo(0, document.body.scrollHeight); }
-if(document.readyState === 'complete'){ kataExportScrollToEnd(); }
-else { window.addEventListener('load', function(){ setTimeout(kataExportScrollToEnd, 50); }); }
+kataExportScrollToEnd();
+[0, 50, 150, 300, 600, 1000, 1800, 3000].forEach(function(ms){ setTimeout(kataExportScrollToEnd, ms); });
+if(window.requestAnimationFrame) requestAnimationFrame(function(){ requestAnimationFrame(kataExportScrollToEnd); });
+window.addEventListener('load', kataExportScrollToEnd);
+document.addEventListener('DOMContentLoaded', kataExportScrollToEnd);
 <\/script>
 </body>
 </html>`;
