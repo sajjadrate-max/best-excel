@@ -6503,31 +6503,43 @@ ${cardsHtml}
 // سب سے پرانی انٹری اوپر، سب سے تازہ سب سے نیچے (ترتیب وار) — فائل کھلتے
 // ہی براہِ راست آخری (تازہ ترین) انٹری پر سکرول ہو، اوپر کی طرف سکرول
 // کرنے سے پرانا ریکارڈ نظر آتا رہے (صارف کی درخواست، 2026-12-02، کئی بار
-// دہرائی گئی)۔ کسی ایک مقررہ وقت یا ایونٹ پر انحصار کافی نہیں نکلا (جس
-// ویور میں فائل کھلتی ہے وہاں تصاویر/فونٹس کتنی دیر میں لوڈ ہوں، پتا نہیں
-// چلتا) — اس لیے یہاں ہر ممکن طریقے سے، لمبے عرصے تک، بار بار کوشش کرتے
-// ہیں: فوری، تاخیر والے ٹائمرز، ہر DOM تبدیلی پر (MutationObserver)، ہر
-// تصویر کے لوڈ ہونے پر، اور ونڈو resize پر۔ صارف خود اوپر سکرول کرے تو
-// فوراً رک جاتے ہیں (ورنہ صارف کی اپنی سکرولنگ سے لڑتے رہیں گے)۔
+// دہرائی گئی)۔ جس ایپ کے اندر فائل کھلتی ہے (مثلاً WhatsApp کا اپنا
+// document ویور) وہ خود بھی اپنی مرضی سے سکرول پوزیشن کسی بھی وقت واپس
+// اوپر کر سکتی ہے (زوم/ری-لے آؤٹ وغیرہ کی وجہ سے) — صرف چند سیکنڈ تک
+// کوشش کرنا کافی نہیں نکلا۔ اس لیے اب "ہمیشہ نیچے سے چپکے رہنے" کا طریقہ:
+// ہر 'scroll' ایونٹ پر چیک کرتے ہیں کہ کیا ہم آخر میں ہیں — اگر نہیں (اور
+// یہ خود ہمارا اپنا سکرول نہیں تھا) تو فوراً دوبارہ آخر میں لے جاتے ہیں،
+// جتنی بھی دیر صفحہ کھلا رہے، بغیر کسی وقت کی حد کے۔ صارف خود سکرول کرے
+// (چھونے/وہیل/کی بورڈ سے) تو فوراً ہمیشہ کے لیے رک جاتے ہیں۔
 (function(){
   var userScrolled = false;
+  var lastAutoScrollAt = 0;
   function markUserScrolled(){ userScrolled = true; }
   ['wheel','touchmove','keydown'].forEach(function(evt){
     window.addEventListener(evt, markUserScrolled, {passive:true});
   });
-  function scrollToEnd(){
-    if(userScrolled) return;
+  function maxScrollY(){
     var doc = document.documentElement, body = document.body;
     var h = Math.max(body.scrollHeight, doc.scrollHeight, body.offsetHeight, doc.offsetHeight);
-    window.scrollTo(0, h);
+    return Math.max(0, h - window.innerHeight);
   }
+  function scrollToEnd(){
+    if(userScrolled) return;
+    lastAutoScrollAt = Date.now();
+    window.scrollTo(0, maxScrollY() + 99999);
+  }
+  window.addEventListener('scroll', function(){
+    if(userScrolled) return;
+    if(Date.now() - lastAutoScrollAt < 200) return; // یہ ہمارا اپنا سکرول تھا، نظر انداز
+    if(maxScrollY() - window.scrollY > 4) scrollToEnd();
+  }, {passive:true});
   scrollToEnd();
-  [0, 50, 100, 200, 400, 700, 1000, 1500, 2200, 3200, 4500, 6000, 8000].forEach(function(ms){ setTimeout(scrollToEnd, ms); });
+  [0, 50, 100, 200, 400, 700, 1000, 1500, 2200, 3200, 4500, 6000, 8000, 12000, 18000, 25000].forEach(function(ms){ setTimeout(scrollToEnd, ms); });
   if(window.requestAnimationFrame){
     var rafCount = 0;
     (function rafLoop(){
       scrollToEnd();
-      if(++rafCount < 90 && !userScrolled) requestAnimationFrame(rafLoop);
+      if(++rafCount < 300 && !userScrolled) requestAnimationFrame(rafLoop);
     })();
   }
   window.addEventListener('load', scrollToEnd);
@@ -6540,7 +6552,6 @@ ${cardsHtml}
   if(window.MutationObserver){
     var mo = new MutationObserver(scrollToEnd);
     mo.observe(document.body, {childList:true, subtree:true, attributes:true});
-    setTimeout(function(){ mo.disconnect(); }, 10000);
   }
 })();
 <\/script>
