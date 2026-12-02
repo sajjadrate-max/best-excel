@@ -6463,16 +6463,13 @@ async function kataPrintFullHistory(btn){
     try{ await document.fonts.ready; } catch(e){ /* proceed anyway */ }
     const cards = Array.from(offscreen.querySelectorAll('.kata-entry-card'));
     btn.textContent = '⏳ تیار ہو رہا ہے...';
-    // صارف کی کئی بار کی رپورٹ پر (2026-12-02): JS کے ذریعے سکرول کو
-    // زبردستی آخر میں لے جانے کی کئی کوششیں (window.scrollTo، retries،
-    // MutationObserver، مستقل "چپکے رہنے" والا listener) جس ایپ میں یہ
-    // فائل کھلتی ہے وہاں قابلِ بھروسہ طریقے سے کام نہیں کر سکیں — وہ ایپ
-    // شاید سکرول کو اپنے طریقے سے (JS سے الگ) کنٹرول کرتی ہے۔ اب اس کی
-    // بجائے خود کارڈز کی ترتیب ہی الٹ دی ہے: سب سے تازہ ترین انٹری سب سے
-    // پہلے (اوپر)، سب سے پرانی سب سے آخر میں (نیچے) — کسی JS/سکرول پر
-    // انحصار کے بغیر، فائل کھلتے ہی تازہ ترین انٹری نظر آئے گی۔ پرانا
-    // ریکارڈ دیکھنے کے لیے اب نیچے کی طرف سکرول کریں۔
-    const cardsHtml = cards.slice().reverse().map(card=>{
+    // ہر کارڈ کا حتمی (پرنٹ کے لیے صاف کیا گیا) HTML سیدھی تاریخ وار ترتیب
+    // میں جمع کرتے ہیں — سب سے پرانی انٹری سب سے پہلے، سب سے تازہ ترین سب
+    // سے آخر میں (صفحے کے نیچے کی طرف) — Sabka/carry-forward حساب اسی
+    // ترتیب میں پڑھا جاتا ہے، اسے الٹنا غلط ہوگا (صارف کی نشاندہی،
+    // 2026-12-02)۔ فائل کھلتے ہی آخری انٹری نظر آنے کے لیے نیچے دیکھیں
+    // autofocus والا anchor (خالص HTML، کوئی JS سکرول کوڈ استعمال نہیں)۔
+    const cardsHtml = cards.map(card=>{
       card.classList.add('kata-print-tight');
       const html = kataPrepareCardHtmlForExport(card);
       card.classList.remove('kata-print-tight');
@@ -6505,6 +6502,7 @@ html,body{background:#F4EFE2;margin:0;padding:16px 0;}
 <div id="kataExportContent" class="kata-full-history-wrap">
 ${cardsHtml}
 </div>
+<div tabindex="-1" autofocus style="outline:none;height:0;overflow:hidden;"></div>
 </body>
 </html>`;
     const blob = new Blob([fullHtml], {type:'text/html'});
