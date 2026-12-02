@@ -6463,10 +6463,16 @@ async function kataPrintFullHistory(btn){
     try{ await document.fonts.ready; } catch(e){ /* proceed anyway */ }
     const cards = Array.from(offscreen.querySelectorAll('.kata-entry-card'));
     btn.textContent = '⏳ تیار ہو رہا ہے...';
-    // ہر کارڈ کا حتمی (پرنٹ کے لیے صاف کیا گیا) HTML سیدھی تاریخ وار ترتیب
-    // میں جمع کرتے ہیں — سب سے پرانی انٹری سب سے پہلے، سب سے تازہ ترین سب
-    // سے آخر میں (صفحے کے نیچے کی طرف)۔
-    const cardsHtml = cards.map(card=>{
+    // صارف کی کئی بار کی رپورٹ پر (2026-12-02): JS کے ذریعے سکرول کو
+    // زبردستی آخر میں لے جانے کی کئی کوششیں (window.scrollTo، retries،
+    // MutationObserver، مستقل "چپکے رہنے" والا listener) جس ایپ میں یہ
+    // فائل کھلتی ہے وہاں قابلِ بھروسہ طریقے سے کام نہیں کر سکیں — وہ ایپ
+    // شاید سکرول کو اپنے طریقے سے (JS سے الگ) کنٹرول کرتی ہے۔ اب اس کی
+    // بجائے خود کارڈز کی ترتیب ہی الٹ دی ہے: سب سے تازہ ترین انٹری سب سے
+    // پہلے (اوپر)، سب سے پرانی سب سے آخر میں (نیچے) — کسی JS/سکرول پر
+    // انحصار کے بغیر، فائل کھلتے ہی تازہ ترین انٹری نظر آئے گی۔ پرانا
+    // ریکارڈ دیکھنے کے لیے اب نیچے کی طرف سکرول کریں۔
+    const cardsHtml = cards.slice().reverse().map(card=>{
       card.classList.add('kata-print-tight');
       const html = kataPrepareCardHtmlForExport(card);
       card.classList.remove('kata-print-tight');
@@ -6499,62 +6505,6 @@ html,body{background:#F4EFE2;margin:0;padding:16px 0;}
 <div id="kataExportContent" class="kata-full-history-wrap">
 ${cardsHtml}
 </div>
-<script>
-// سب سے پرانی انٹری اوپر، سب سے تازہ سب سے نیچے (ترتیب وار) — فائل کھلتے
-// ہی براہِ راست آخری (تازہ ترین) انٹری پر سکرول ہو، اوپر کی طرف سکرول
-// کرنے سے پرانا ریکارڈ نظر آتا رہے (صارف کی درخواست، 2026-12-02، کئی بار
-// دہرائی گئی)۔ جس ایپ کے اندر فائل کھلتی ہے (مثلاً WhatsApp کا اپنا
-// document ویور) وہ خود بھی اپنی مرضی سے سکرول پوزیشن کسی بھی وقت واپس
-// اوپر کر سکتی ہے (زوم/ری-لے آؤٹ وغیرہ کی وجہ سے) — صرف چند سیکنڈ تک
-// کوشش کرنا کافی نہیں نکلا۔ اس لیے اب "ہمیشہ نیچے سے چپکے رہنے" کا طریقہ:
-// ہر 'scroll' ایونٹ پر چیک کرتے ہیں کہ کیا ہم آخر میں ہیں — اگر نہیں (اور
-// یہ خود ہمارا اپنا سکرول نہیں تھا) تو فوراً دوبارہ آخر میں لے جاتے ہیں،
-// جتنی بھی دیر صفحہ کھلا رہے، بغیر کسی وقت کی حد کے۔ صارف خود سکرول کرے
-// (چھونے/وہیل/کی بورڈ سے) تو فوراً ہمیشہ کے لیے رک جاتے ہیں۔
-(function(){
-  var userScrolled = false;
-  var lastAutoScrollAt = 0;
-  function markUserScrolled(){ userScrolled = true; }
-  ['wheel','touchmove','keydown'].forEach(function(evt){
-    window.addEventListener(evt, markUserScrolled, {passive:true});
-  });
-  function maxScrollY(){
-    var doc = document.documentElement, body = document.body;
-    var h = Math.max(body.scrollHeight, doc.scrollHeight, body.offsetHeight, doc.offsetHeight);
-    return Math.max(0, h - window.innerHeight);
-  }
-  function scrollToEnd(){
-    if(userScrolled) return;
-    lastAutoScrollAt = Date.now();
-    window.scrollTo(0, maxScrollY() + 99999);
-  }
-  window.addEventListener('scroll', function(){
-    if(userScrolled) return;
-    if(Date.now() - lastAutoScrollAt < 200) return; // یہ ہمارا اپنا سکرول تھا، نظر انداز
-    if(maxScrollY() - window.scrollY > 4) scrollToEnd();
-  }, {passive:true});
-  scrollToEnd();
-  [0, 50, 100, 200, 400, 700, 1000, 1500, 2200, 3200, 4500, 6000, 8000, 12000, 18000, 25000].forEach(function(ms){ setTimeout(scrollToEnd, ms); });
-  if(window.requestAnimationFrame){
-    var rafCount = 0;
-    (function rafLoop(){
-      scrollToEnd();
-      if(++rafCount < 300 && !userScrolled) requestAnimationFrame(rafLoop);
-    })();
-  }
-  window.addEventListener('load', scrollToEnd);
-  document.addEventListener('DOMContentLoaded', scrollToEnd);
-  window.addEventListener('resize', scrollToEnd);
-  document.querySelectorAll('img').forEach(function(img){
-    if(!img.complete) img.addEventListener('load', scrollToEnd);
-    img.addEventListener('error', scrollToEnd);
-  });
-  if(window.MutationObserver){
-    var mo = new MutationObserver(scrollToEnd);
-    mo.observe(document.body, {childList:true, subtree:true, attributes:true});
-  }
-})();
-<\/script>
 </body>
 </html>`;
     const blob = new Blob([fullHtml], {type:'text/html'});
