@@ -6499,6 +6499,16 @@ html,body{background:#F4EFE2;margin:0;padding:16px 0;}
 <div id="kataExportContent" class="kata-full-history-wrap">
 ${cardsHtml}
 </div>
+<script>
+// سب سے پرانی انٹری اوپر، سب سے تازہ سب سے نیچے (ترتیب وار) — فائل کھلتے
+// ہی براہِ راست آخری (تازہ ترین) انٹری پر سکرول ہو، اوپر کی طرف سکرول
+// کرنے سے پرانا ریکارڈ نظر آتا رہے (صارف کی درخواست، 2026-12-02)۔ window.load
+// کا انتظار کرتے ہیں (فونٹس/تصاویر کے بعد حتمی اونچائی کے لیے)، اور اگر
+// صفحہ پہلے ہی load ہو چکا ہو تو فوراً۔
+function kataExportScrollToEnd(){ window.scrollTo(0, document.body.scrollHeight); }
+if(document.readyState === 'complete'){ kataExportScrollToEnd(); }
+else { window.addEventListener('load', function(){ setTimeout(kataExportScrollToEnd, 50); }); }
+<\/script>
 </body>
 </html>`;
     const blob = new Blob([fullHtml], {type:'text/html'});
